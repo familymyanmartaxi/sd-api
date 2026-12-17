@@ -7,8 +7,12 @@
   },
   "servers": [
     {
+      "url": "https://api.shwedawei.com",
+      "description": "Production"
+    },
+    {
       "url": "http://118.27.149.155:3001",
-      "description": "VPS"
+      "description": "VPS (direct)"
     },
     {
       "url": "http://localhost:3001",
