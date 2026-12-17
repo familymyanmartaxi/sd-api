@@ -1217,7 +1217,7 @@
         "tags": [
           "Trips (Driver)"
         ],
-        "summary": "Assign car and lock seats (Pending → Assigned)",
+        "summary": "Assign car and lock seats (Pending \u2192 Assigned)",
         "security": [
           {
             "bearerAuth": []
@@ -1667,7 +1667,7 @@
         "tags": [
           "Payments"
         ],
-        "summary": "Driver verifies payment → issues e-tickets + earnings",
+        "summary": "Driver verifies payment \u2192 issues e-tickets + earnings",
         "security": [
           {
             "bearerAuth": []
@@ -1833,7 +1833,7 @@
           "Driver Auth"
         ],
         "summary": "Driver login with email and password",
-        "description": "Existing driver accounts only. Signup is disabled. Returns `{ token, driver }` — use the token as Bearer auth.",
+        "description": "Existing driver accounts only. Signup is disabled. Returns `{ token, driver }` \u2014 use the token as Bearer auth.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -1985,7 +1985,7 @@
                           },
                           "label": {
                             "type": "string",
-                            "example": "YGN-1234 · Aung Ko Ko"
+                            "example": "YGN-1234 \u00b7 Aung Ko Ko"
                           }
                         }
                       }
