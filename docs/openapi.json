@@ -7,6 +7,10 @@
   },
   "servers": [
     {
+      "url": "http://118.27.149.155:3001",
+      "description": "VPS"
+    },
+    {
       "url": "http://localhost:3001",
       "description": "Local"
     }
