@@ -1,0 +1,1994 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SD API (Shwe Dawei)",
+    "description": "Backend API for the Shwe Dawei Driver App and User App.\n\n**Auth:** better-auth at `/api/auth`. After sign-in, send `Authorization: Bearer <token>`.\n\n**Seed accounts:**\n- Driver: `driver@shwedawei.local` / `Driver@12345`\n- User: `user@shwedawei.local` / `User@12345`",
+    "version": "0.0.1"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3001",
+      "description": "Local"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health"
+    },
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Users"
+    },
+    {
+      "name": "Driver Auth"
+    },
+    {
+      "name": "Driver Profile"
+    },
+    {
+      "name": "Driver Dashboard"
+    },
+    {
+      "name": "Cars"
+    },
+    {
+      "name": "Routes"
+    },
+    {
+      "name": "Trips (Driver)"
+    },
+    {
+      "name": "Trip Search (User)"
+    },
+    {
+      "name": "Bookings"
+    },
+    {
+      "name": "Payments"
+    },
+    {
+      "name": "E-Tickets"
+    },
+    {
+      "name": "Earnings"
+    },
+    {
+      "name": "Admin"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "session token",
+        "description": "Session token from `POST /api/auth/sign-in/email`"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "TravellerInput": {
+        "type": "object",
+        "required": [
+          "seatLabel",
+          "fullName",
+          "phone"
+        ],
+        "properties": {
+          "seatLabel": {
+            "type": "string",
+            "example": "B2"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Ma Aye"
+          },
+          "phone": {
+            "type": "string",
+            "example": "09987654321"
+          },
+          "nrc": {
+            "type": "string",
+            "nullable": true
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE",
+              "OTHER"
+            ],
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "nullable": true
+          }
+        }
+      },
+      "CreateBooking": {
+        "type": "object",
+        "required": [
+          "tripId",
+          "seatLabels",
+          "travellers"
+        ],
+        "properties": {
+          "tripId": {
+            "type": "string"
+          },
+          "seatLabels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "example": [
+              "B2"
+            ]
+          },
+          "travellers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TravellerInput"
+            }
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "KPAY",
+              "CASH",
+              "MOBILE_BANKING",
+              "CARD"
+            ],
+            "default": "KPAY"
+          }
+        }
+      },
+      "CreateCar": {
+        "type": "object",
+        "required": [
+          "plateNumber",
+          "seatCapacity"
+        ],
+        "properties": {
+          "plateNumber": {
+            "type": "string",
+            "example": "YGN-1234"
+          },
+          "brand": {
+            "type": "string",
+            "example": "Scania"
+          },
+          "model": {
+            "type": "string",
+            "example": "2+1"
+          },
+          "carType": {
+            "type": "string",
+            "example": "VIP - Scania (2+1)"
+          },
+          "color": {
+            "type": "string"
+          },
+          "seatCapacity": {
+            "type": "integer",
+            "example": 12
+          },
+          "layoutRows": {
+            "type": "integer",
+            "default": 4
+          },
+          "layoutCols": {
+            "type": "integer",
+            "default": 3
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CreateTrip": {
+        "type": "object",
+        "required": [
+          "pricePerSeat",
+          "departureAt"
+        ],
+        "properties": {
+          "routeId": {
+            "type": "string"
+          },
+          "fromCity": {
+            "type": "string",
+            "example": "Yangon"
+          },
+          "toCity": {
+            "type": "string",
+            "example": "Dawei"
+          },
+          "carId": {
+            "type": "string"
+          },
+          "departureAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "arrivalAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "pricePerSeat": {
+            "type": "number",
+            "example": 65000
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "AssignTripCar": {
+        "type": "object",
+        "required": [
+          "carId"
+        ],
+        "properties": {
+          "carId": {
+            "type": "string"
+          },
+          "lockedSeatLabels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "A1",
+              "B1",
+              "C1"
+            ]
+          }
+        }
+      },
+      "UpdateTripSeats": {
+        "type": "object",
+        "required": [
+          "lockedSeatLabels"
+        ],
+        "properties": {
+          "lockedSeatLabels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "VerifyPayment": {
+        "type": "object",
+        "required": [
+          "approve"
+        ],
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "rejectReason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "UpdateDriverProfile": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string",
+            "nullable": true
+          },
+          "nrc": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "emergencyPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "kpayAccountName": {
+            "type": "string",
+            "nullable": true
+          },
+          "kpayPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "bankName": {
+            "type": "string",
+            "nullable": true
+          },
+          "bankAccount": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ONLINE",
+              "OFFLINE"
+            ]
+          }
+        }
+      },
+      "UpdateUserProfile": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CreateRoute": {
+        "type": "object",
+        "required": [
+          "fromCity",
+          "toCity"
+        ],
+        "properties": {
+          "fromCity": {
+            "type": "string",
+            "example": "Yangon"
+          },
+          "toCity": {
+            "type": "string",
+            "example": "Dawei"
+          },
+          "distanceKm": {
+            "type": "number"
+          },
+          "durationMins": {
+            "type": "integer"
+          }
+        }
+      },
+      "SignInEmail": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "DriverLogin": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "driver@shwedawei.local"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "example": "Driver@12345",
+            "minLength": 8
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Health check",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "db": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/sign-in/email": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign in with email/password",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInEmail"
+              },
+              "example": {
+                "email": "user@shwedawei.local",
+                "password": "User@12345"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session created. Use `token` as Bearer auth.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "type": "string"
+                    },
+                    "user": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/sign-up/email": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign up (USER only; DRIVER signup blocked)",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "password",
+                  "name"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User created"
+          },
+          "403": {
+            "description": "Driver registration disabled"
+          }
+        }
+      }
+    },
+    "/api/auth/get-session": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Get current session",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session or null"
+          }
+        }
+      }
+    },
+    "/api/auth/sign-out": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign out",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed out"
+          }
+        }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get current user profile",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User profile"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update user profile",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserProfile"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated profile"
+          }
+        }
+      }
+    },
+    "/users/me/avatar": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Upload avatar",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated user with image URL"
+          }
+        }
+      }
+    },
+    "/driver/validate-login": {
+      "post": {
+        "tags": [
+          "Driver Auth"
+        ],
+        "summary": "Check if email is eligible for driver login",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Eligible"
+          },
+          "400": {
+            "description": "Not eligible"
+          }
+        }
+      }
+    },
+    "/driver/register": {
+      "post": {
+        "tags": [
+          "Driver Auth"
+        ],
+        "summary": "Driver registration (temporarily disabled)",
+        "security": [],
+        "responses": {
+          "400": {
+            "description": "Disabled"
+          }
+        }
+      }
+    },
+    "/drivers/me": {
+      "get": {
+        "tags": [
+          "Driver Profile"
+        ],
+        "summary": "Get driver profile (includes cars, payment, profile)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Driver profile"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Driver Profile"
+        ],
+        "summary": "Update driver profile / payment info",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDriverProfile"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated driver"
+          }
+        }
+      }
+    },
+    "/drivers/me/kpay-qr": {
+      "post": {
+        "tags": [
+          "Driver Profile"
+        ],
+        "summary": "Upload / replace KPay QR code image",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "DriverPayment with kpayQrUrl"
+          }
+        }
+      }
+    },
+    "/drivers/me/dashboard": {
+      "get": {
+        "tags": [
+          "Driver Dashboard"
+        ],
+        "summary": "Today / date bookings dashboard",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "YYYY-MM-DD (Asia/Yangon). Defaults to today."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING_PAYMENT",
+                "AWAITING_VERIFICATION",
+                "CONFIRMED",
+                "COMPLETED",
+                "CANCELLED",
+                "EXPIRED"
+              ]
+            }
+          },
+          {
+            "name": "tripStatus",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "ASSIGNED",
+                "IN_PROGRESS",
+                "COMPLETED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dashboard trips + bookings"
+          }
+        }
+      }
+    },
+    "/drivers/me/cars": {
+      "get": {
+        "tags": [
+          "Cars"
+        ],
+        "summary": "List driver cars",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cars with seats"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Cars"
+        ],
+        "summary": "Add a car (generates seat layout)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCar"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created car"
+          },
+          "201": {
+            "description": "Created car"
+          }
+        }
+      }
+    },
+    "/drivers/me/cars/{carId}": {
+      "get": {
+        "tags": [
+          "Cars"
+        ],
+        "summary": "Get car details",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "carId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Car"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Cars"
+        ],
+        "summary": "Update car",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "carId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCar"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated car"
+          }
+        }
+      }
+    },
+    "/drivers/me/cars/{carId}/image": {
+      "post": {
+        "tags": [
+          "Cars"
+        ],
+        "summary": "Upload car image",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "carId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated car"
+          }
+        }
+      }
+    },
+    "/routes": {
+      "get": {
+        "tags": [
+          "Routes"
+        ],
+        "summary": "List active routes",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Routes"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Routes"
+        ],
+        "summary": "Create or upsert route (driver/admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoute"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Route"
+          }
+        }
+      }
+    },
+    "/drivers/me/trips": {
+      "get": {
+        "tags": [
+          "Trips (Driver)"
+        ],
+        "summary": "List driver trip history",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "ASSIGNED",
+                "IN_PROGRESS",
+                "COMPLETED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated trips"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Trips (Driver)"
+        ],
+        "summary": "Create trip",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTrip"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created trip"
+          }
+        }
+      }
+    },
+    "/drivers/me/trips/{tripId}": {
+      "get": {
+        "tags": [
+          "Trips (Driver)"
+        ],
+        "summary": "Get trip detail",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trip with seats and bookings"
+          }
+        }
+      }
+    },
+    "/drivers/me/trips/{tripId}/assign-car": {
+      "post": {
+        "tags": [
+          "Trips (Driver)"
+        ],
+        "summary": "Assign car and lock seats (Pending → Assigned)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignTripCar"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated trip"
+          }
+        }
+      }
+    },
+    "/drivers/me/trips/{tripId}/seats": {
+      "patch": {
+        "tags": [
+          "Trips (Driver)"
+        ],
+        "summary": "Update locked seats for an assigned trip",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTripSeats"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated trip seats"
+          }
+        }
+      }
+    },
+    "/drivers/me/trips/{tripId}/status": {
+      "patch": {
+        "tags": [
+          "Trips (Driver)"
+        ],
+        "summary": "Update trip status",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "PENDING",
+                      "ASSIGNED",
+                      "IN_PROGRESS",
+                      "COMPLETED",
+                      "CANCELLED"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated trip"
+          }
+        }
+      }
+    },
+    "/trips/search": {
+      "get": {
+        "tags": [
+          "Trip Search (User)"
+        ],
+        "summary": "Search trips (public). Optional car/driver filters.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Yangon"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Dawei"
+            }
+          },
+          {
+            "name": "departureDate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-16"
+            }
+          },
+          {
+            "name": "carId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact car id"
+          },
+          {
+            "name": "car",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Partial match on brand, model, or carType"
+          },
+          {
+            "name": "plateNumber",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Partial plate number match"
+          },
+          {
+            "name": "driverName",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Partial driver name match"
+          },
+          {
+            "name": "driverId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact driver id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching trips with plate + driver name"
+          }
+        }
+      }
+    },
+    "/trips/{tripId}/seats": {
+      "get": {
+        "tags": [
+          "Trip Search (User)"
+        ],
+        "summary": "Seat map (Available / Booked / Locked)",
+        "security": [],
+        "parameters": [
+          {
+            "name": "tripId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Seat layout"
+          }
+        }
+      }
+    },
+    "/bookings": {
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "Create booking (authenticated rider)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBooking"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Booking summary + payment instructions"
+          },
+          "400": {
+            "description": "Seat unavailable / validation error"
+          }
+        },
+        "description": "Requires rider login. Associates booking with the authenticated user. Trip search remains public."
+      }
+    },
+    "/bookings/me": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "My bookings history",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "UPCOMING",
+                "COMPLETED",
+                "CANCELLED",
+                "ALL"
+              ],
+              "default": "ALL"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated bookings"
+          }
+        }
+      }
+    },
+    "/bookings/{bookingId}": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "Booking summary",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Booking summary including KPay QR URL"
+          }
+        }
+      }
+    },
+    "/bookings/{bookingId}/cancel": {
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "Cancel unpaid booking",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cancelled booking"
+          }
+        }
+      }
+    },
+    "/bookings/{bookingId}/payment-slip": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Upload payment slip (does not auto-confirm payment)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "amount": {
+                    "type": "number"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "paymentRef": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Booking status AWAITING_VERIFICATION"
+          }
+        }
+      }
+    },
+    "/drivers/me/bookings/{bookingId}/verify-payment": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Driver verifies payment → issues e-tickets + earnings",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyPayment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verified or rejected booking"
+          }
+        }
+      }
+    },
+    "/admin/bookings/{bookingId}/verify-payment": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Admin verifies payment",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyPayment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verified or rejected booking"
+          }
+        }
+      }
+    },
+    "/tickets/{ticketRef}": {
+      "get": {
+        "tags": [
+          "E-Tickets"
+        ],
+        "summary": "Get e-ticket by reference",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ticketRef",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "SDT12345678"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "E-ticket details"
+          }
+        }
+      }
+    },
+    "/drivers/me/earnings": {
+      "get": {
+        "tags": [
+          "Earnings"
+        ],
+        "summary": "Driver earnings history",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Earnings with totals"
+          }
+        }
+      }
+    },
+    "/driver/login": {
+      "post": {
+        "tags": [
+          "Driver Auth"
+        ],
+        "summary": "Driver login with email and password",
+        "description": "Existing driver accounts only. Signup is disabled. Returns `{ token, driver }` — use the token as Bearer auth.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriverLogin"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authenticated driver session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "type": "string"
+                    },
+                    "driver": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Email not eligible for driver login"
+          },
+          "401": {
+            "description": "Invalid email or password"
+          }
+        }
+      }
+    },
+    "/cars": {
+      "get": {
+        "tags": [
+          "Trip Search (User)"
+        ],
+        "summary": "List cars for trip search picker (plate + driver name)",
+        "description": "Public. Returns active cars with upcoming bookable trips. Optional route/date filters narrow the list. Does not include seat counts.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "departureDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "plateNumber",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Partial match"
+          },
+          {
+            "name": "driverName",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Partial match"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated cars",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "page": {
+                      "type": "integer"
+                    },
+                    "limit": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "carId": {
+                            "type": "string"
+                          },
+                          "plateNumber": {
+                            "type": "string"
+                          },
+                          "driverId": {
+                            "type": "string"
+                          },
+                          "driverName": {
+                            "type": "string"
+                          },
+                          "brand": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "model": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "carType": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "label": {
+                            "type": "string",
+                            "example": "YGN-1234 · Aung Ko Ko"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,482 @@
+// Shwe Dawei (SD) API — Prisma schema
+// Follows modern Prisma config (URL in prisma.config.ts).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum UserRole {
+  USER
+  DRIVER
+  ADMIN
+}
+
+enum DriverStatus {
+  OFFLINE
+  ONLINE
+}
+
+enum TripStatus {
+  PENDING
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum SeatStatus {
+  AVAILABLE
+  LOCKED
+  RESERVED
+  BOOKED
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  AWAITING_VERIFICATION
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  AWAITING_VERIFICATION
+  VERIFIED
+  REJECTED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  KPAY
+  CASH
+  MOBILE_BANKING
+  CARD
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum BookingListFilter {
+  UPCOMING
+  COMPLETED
+  CANCELLED
+  ALL
+}
+
+// ============================================
+// AUTH MODELS (better-auth)
+// ============================================
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  role          UserRole  @default(USER)
+  phone         String?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions Session[]
+  accounts Account[]
+  driver   Driver?
+  bookings Booking[]
+
+  @@unique([email])
+  @@index([phone])
+  @@index([role])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ============================================
+// DRIVER
+// ============================================
+
+model Driver {
+  id             String       @id @default(cuid())
+  userId         String       @unique
+  user           User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status         DriverStatus @default(OFFLINE)
+  rating         Decimal      @default(5.0) @db.Decimal(3, 2)
+  totalTrips     Int          @default(0)
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  profile  DriverProfile?
+  payment  DriverPayment?
+  cars     Car[]
+  trips    Trip[]
+  earnings DriverEarning[]
+
+  @@index([isActive])
+  @@map("driver")
+}
+
+model DriverProfile {
+  id          String   @id @default(cuid())
+  driverId    String   @unique
+  driver      Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  displayName String?
+  bio         String?
+  nrc         String?
+  address     String?
+  city        String?
+  emergencyPhone String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("driver_profile")
+}
+
+model DriverPayment {
+  id           String   @id @default(cuid())
+  driverId     String   @unique
+  driver       Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  kpayQrUrl    String?
+  kpayAccountName String?
+  kpayPhone    String?
+  bankName     String?
+  bankAccount  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("driver_payment")
+}
+
+// ============================================
+// CARS & SEATS
+// ============================================
+
+model Car {
+  id           String   @id @default(cuid())
+  driverId     String
+  driver       Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  plateNumber  String
+  brand        String?
+  model        String?
+  carType      String?
+  color        String?
+  seatCapacity Int
+  layoutRows   Int      @default(4)
+  layoutCols   Int      @default(3)
+  imageUrl     String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  seats CarSeat[]
+  trips Trip[]
+
+  @@unique([driverId, plateNumber])
+  @@index([driverId, isActive])
+  @@map("car")
+}
+
+/// Template seat definition for a car (layout).
+model CarSeat {
+  id        String   @id @default(cuid())
+  carId     String
+  car       Car      @relation(fields: [carId], references: [id], onDelete: Cascade)
+  seatLabel String
+  row       Int
+  col       Int
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tripSeats TripSeat[]
+
+  @@unique([carId, seatLabel])
+  @@unique([carId, row, col])
+  @@index([carId])
+  @@map("car_seat")
+}
+
+// ============================================
+// ROUTES & TRIPS
+// ============================================
+
+model Route {
+  id           String   @id @default(cuid())
+  fromCity     String
+  toCity       String
+  distanceKm   Decimal? @db.Decimal(8, 2)
+  durationMins Int?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  trips Trip[]
+
+  @@unique([fromCity, toCity])
+  @@index([fromCity, toCity, isActive])
+  @@map("route")
+}
+
+model Trip {
+  id              String     @id @default(cuid())
+  driverId        String
+  driver          Driver     @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  carId           String?
+  car             Car?       @relation(fields: [carId], references: [id], onDelete: Restrict)
+  routeId         String
+  route           Route      @relation(fields: [routeId], references: [id], onDelete: Restrict)
+  departureAt     DateTime
+  arrivalAt       DateTime?
+  pricePerSeat    Decimal    @db.Decimal(12, 2)
+  status          TripStatus @default(PENDING)
+  notes           String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  seats    TripSeat[]
+  bookings Booking[]
+  earnings DriverEarning[]
+
+  @@index([driverId, departureAt])
+  @@index([routeId, departureAt, status])
+  @@index([status, departureAt])
+  @@index([carId])
+  @@map("trip")
+}
+
+/// Per-trip seat inventory (status isolated from car template).
+model TripSeat {
+  id              String     @id @default(cuid())
+  tripId          String
+  trip            Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  carSeatId       String
+  carSeat         CarSeat    @relation(fields: [carSeatId], references: [id], onDelete: Restrict)
+  seatLabel       String
+  status          SeatStatus @default(AVAILABLE)
+  reservedUntil   DateTime?
+  reservedByBookingId String?
+  bookingId       String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  booking    Booking?           @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  travellers BookingTraveller[]
+
+  @@unique([tripId, carSeatId])
+  @@unique([tripId, seatLabel])
+  /// Prevents two CONFIRMED/BOOKED rows for the same trip seat concurrently.
+  @@index([tripId, status])
+  @@index([reservedUntil])
+  @@index([bookingId])
+  @@map("trip_seat")
+}
+
+// ============================================
+// BOOKINGS
+// ============================================
+
+model Booking {
+  id              String        @id @default(cuid())
+  reference       String        @unique
+  /// Unguessable secret for guest (unauthenticated) booking access.
+  accessToken     String        @unique
+  /// Optional linked account when the rider is logged in.
+  userId          String?
+  user            User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Primary contact phone from travellers (guest ownership / support lookup).
+  contactPhone    String
+  tripId          String
+  trip            Trip          @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  status          BookingStatus @default(PENDING_PAYMENT)
+  pricePerSeat    Decimal       @db.Decimal(12, 2)
+  seatCount       Int
+  totalAmount     Decimal       @db.Decimal(12, 2)
+  reservedUntil   DateTime?
+  confirmedAt     DateTime?
+  cancelledAt     DateTime?
+  completedAt     DateTime?
+  cancelReason    String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  travellers BookingTraveller[]
+  seats      TripSeat[]
+  payment    Payment?
+  tickets    ETicket[]
+  earnings   DriverEarning[]
+
+  @@index([userId, status, createdAt])
+  @@index([contactPhone, createdAt])
+  @@index([tripId, status])
+  @@index([status, reservedUntil])
+  @@index([reference])
+  @@map("booking")
+}
+
+model BookingTraveller {
+  id         String   @id @default(cuid())
+  bookingId  String
+  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  tripSeatId String
+  tripSeat   TripSeat @relation(fields: [tripSeatId], references: [id], onDelete: Restrict)
+  fullName   String
+  phone      String
+  nrc        String?
+  gender     Gender?
+  email      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  ticket ETicket?
+
+  @@unique([bookingId, tripSeatId])
+  @@index([bookingId])
+  @@map("booking_traveller")
+}
+
+// ============================================
+// PAYMENTS
+// ============================================
+
+model Payment {
+  id              String        @id @default(cuid())
+  bookingId       String        @unique
+  booking         Booking       @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  method          PaymentMethod @default(KPAY)
+  amount          Decimal       @db.Decimal(12, 2)
+  status          PaymentStatus @default(PENDING)
+  paymentRef      String?
+  verifiedAt      DateTime?
+  verifiedBy      String?
+  rejectedAt      DateTime?
+  rejectReason    String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  slips PaymentSlip[]
+
+  @@index([status, createdAt])
+  @@map("payment")
+}
+
+model PaymentSlip {
+  id           String   @id @default(cuid())
+  paymentId    String
+  payment      Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  imageUrl     String
+  amount       Decimal? @db.Decimal(12, 2)
+  note         String?
+  uploadedAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([paymentId])
+  @@map("payment_slip")
+}
+
+// ============================================
+// E-TICKETS
+// ============================================
+
+model ETicket {
+  id           String   @id @default(cuid())
+  ticketRef    String   @unique
+  bookingId    String
+  booking      Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  travellerId  String   @unique
+  traveller    BookingTraveller @relation(fields: [travellerId], references: [id], onDelete: Restrict)
+  qrPayload    String
+  issuedAt     DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([bookingId])
+  @@map("e_ticket")
+}
+
+// ============================================
+// EARNINGS
+// ============================================
+
+model DriverEarning {
+  id            String   @id @default(cuid())
+  driverId      String
+  driver        Driver   @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  tripId        String
+  trip          Trip     @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  bookingId     String
+  booking       Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  grossAmount   Decimal  @db.Decimal(12, 2)
+  commissionPct Decimal  @default(0) @db.Decimal(5, 2)
+  netAmount     Decimal  @db.Decimal(12, 2)
+  earnedAt      DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([bookingId])
+  @@index([driverId, earnedAt])
+  @@index([tripId])
+  @@map("driver_earning")
+}
